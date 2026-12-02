@@ -29,6 +29,37 @@ BASE_LOCK = {
 }
 
 
+def renamed_lock_pair() -> tuple[dict[str, object], dict[str, object]]:
+    treefmt = {"locked": {"rev": "root-treefmt"}, "inputs": {"nixpkgs": ["nixpkgs"]}}
+    base = {
+        "version": 7,
+        "root": "root",
+        "nodes": {
+            "root": {
+                "inputs": {
+                    "llm-agents": "llm-agents",
+                    "nixpkgs": "nixpkgs_2",
+                    "treefmt-nix": "treefmt-nix_2",
+                }
+            },
+            "llm-agents": {
+                "inputs": {"nixpkgs": "nixpkgs", "treefmt-nix": "treefmt-nix"},
+                "locked": {"rev": "old"},
+            },
+            "nixpkgs": {"locked": {"rev": "llm-old"}},
+            "nixpkgs_2": {"locked": {"rev": "stable"}},
+            "treefmt-nix": {"locked": {"rev": "llm-treefmt"}},
+            "treefmt-nix_2": treefmt,
+        },
+    }
+    candidate = copy.deepcopy(base)
+    candidate["nodes"]["llm-agents"]["locked"]["rev"] = "new"
+    del candidate["nodes"]["llm-agents"]["inputs"]["treefmt-nix"]
+    candidate["nodes"]["root"]["inputs"]["treefmt-nix"] = "treefmt-nix"
+    candidate["nodes"]["treefmt-nix"] = candidate["nodes"].pop("treefmt-nix_2")
+    return base, candidate
+
+
 class UpdateCandidateTest(unittest.TestCase):
     def test_review_required_candidate_is_described_for_review(self) -> None:
         outputs = self.run_main(update_policy.PolicyResult("review-required", ("blocked",)))
@@ -129,6 +160,51 @@ class UpdateCandidateTest(unittest.TestCase):
         revision = update_candidate.validate_lock_update(BASE_LOCK, candidate)
 
         self.assertEqual(revision, "new")
+
+    def test_accepts_llm_agents_inputs_removed_and_root_node_renamed(self) -> None:
+        base, candidate = renamed_lock_pair()
+
+        revision = update_candidate.validate_lock_update(base, candidate)
+
+        self.assertEqual(revision, "new")
+
+    def test_rejects_changed_root_input_after_node_rename(self) -> None:
+        base, candidate = renamed_lock_pair()
+        candidate["nodes"]["treefmt-nix"]["locked"]["rev"] = "tampered"
+
+        with self.assertRaisesRegex(ValueError, "treefmt-nix"):
+            update_candidate.validate_lock_update(base, candidate)
+
+    def test_accepts_llm_agents_inputs_added(self) -> None:
+        candidate = copy.deepcopy(BASE_LOCK)
+        candidate["nodes"]["llm-agents"]["locked"]["rev"] = "new"
+        candidate["nodes"]["llm-agents"]["inputs"]["bun2nix"] = "llm-bun2nix"
+        candidate["nodes"]["llm-bun2nix"] = {"locked": {"rev": "added"}}
+
+        revision = update_candidate.validate_lock_update(BASE_LOCK, candidate)
+
+        self.assertEqual(revision, "new")
+
+    def test_rejects_root_input_follow_change(self) -> None:
+        base = copy.deepcopy(BASE_LOCK)
+        base["nodes"]["nixpkgs"]["inputs"] = {"parent": ["nixpkgs"]}
+        candidate = copy.deepcopy(base)
+        candidate["nodes"]["llm-agents"]["locked"]["rev"] = "new"
+        candidate["nodes"]["nixpkgs"]["inputs"] = {"parent": ["llm-agents", "nixpkgs"]}
+
+        with self.assertRaisesRegex(ValueError, "nixpkgs"):
+            update_candidate.validate_lock_update(base, candidate)
+
+    def test_rejects_reference_to_missing_node(self) -> None:
+        candidate = copy.deepcopy(BASE_LOCK)
+        candidate["nodes"]["nixpkgs"]["inputs"] = {"gone": "missing"}
+
+        with self.assertRaisesRegex(ValueError, "missing"):
+            update_candidate.validate_lock_update(BASE_LOCK, candidate)
+
+    def test_rejects_candidate_without_llm_agents_change(self) -> None:
+        with self.assertRaisesRegex(ValueError, "none"):
+            update_candidate.validate_lock_update(BASE_LOCK, copy.deepcopy(BASE_LOCK))
 
     def test_rejects_undeclared_candidate_file(self) -> None:
         with self.assertRaisesRegex(ValueError, "README.md"):
