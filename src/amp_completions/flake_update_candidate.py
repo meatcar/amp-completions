@@ -3,26 +3,7 @@ import json
 import subprocess
 from pathlib import Path
 
-
-def dependency_closure(nodes: dict[str, object], root: str) -> set[str]:
-    pending = [root]
-    found = set()
-    while pending:
-        name = pending.pop()
-        if name in found:
-            continue
-        found.add(name)
-        node = nodes.get(name)
-        if not isinstance(node, dict) or not isinstance(node.get("inputs"), dict):
-            continue
-        pending.extend(
-            reference for reference in node["inputs"].values() if isinstance(reference, str)
-        )
-    return found
-
-
-def closure_snapshot(nodes: dict[str, object], root: str) -> dict[str, object]:
-    return {name: nodes.get(name) for name in dependency_closure(nodes, root)}
+from . import flake_lock
 
 
 def validate_lock_update(
@@ -30,65 +11,17 @@ def validate_lock_update(
     candidate: object,
     input_names: tuple[str, ...],
 ) -> tuple[str, ...]:
-    if not isinstance(base, dict) or not isinstance(candidate, dict):
-        raise ValueError("flake locks must be JSON objects")
-    if {key: value for key, value in base.items() if key != "nodes"} != {
-        key: value for key, value in candidate.items() if key != "nodes"
-    }:
-        raise ValueError("flake lock metadata changed")
-
-    base_nodes = base.get("nodes")
-    candidate_nodes = candidate.get("nodes")
-    if not isinstance(base_nodes, dict) or not isinstance(candidate_nodes, dict):
-        raise ValueError("flake locks have no nodes")
-
-    root_name = base.get("root")
-    base_root = base_nodes.get(root_name) if isinstance(root_name, str) else None
-    candidate_root = candidate_nodes.get(root_name) if isinstance(root_name, str) else None
-    if not isinstance(base_root, dict) or not isinstance(candidate_root, dict):
-        raise ValueError("flake locks have no root node")
-    if base_root != candidate_root:
-        raise ValueError("flake lock root changed")
-    root_inputs = base_root.get("inputs")
-    if not isinstance(root_inputs, dict):
-        raise ValueError("flake lock root has no inputs")
-
-    targets = set(input_names)
-    target_references = {}
+    base_inputs, _candidate_inputs, changed = flake_lock.compare_root_inputs(base, candidate)
     for name in input_names:
-        reference = root_inputs.get(name)
-        if not isinstance(reference, str):
+        if name not in base_inputs:
             raise ValueError(f"flake lock root has no {name} input")
-        target_references[name] = reference
-
-    for name, reference in root_inputs.items():
-        if name in targets or not isinstance(reference, str):
-            continue
-        if closure_snapshot(base_nodes, reference) != closure_snapshot(candidate_nodes, reference):
-            raise ValueError(f"lock changed protected {name} input")
-
-    changed_nodes = {
-        name
-        for name in set(base_nodes) | set(candidate_nodes)
-        if base_nodes.get(name) != candidate_nodes.get(name)
-    }
-    if not changed_nodes:
+    protected = changed - set(input_names)
+    if protected:
+        raise ValueError(f"lock changed protected inputs: {', '.join(sorted(protected))}")
+    changed_inputs = tuple(name for name in input_names if name in changed)
+    if not changed_inputs:
         raise ValueError("candidate has no lock changes")
-
-    allowed_nodes = set()
-    changed_inputs = []
-    for name, reference in target_references.items():
-        base_snapshot = closure_snapshot(base_nodes, reference)
-        candidate_snapshot = closure_snapshot(candidate_nodes, reference)
-        allowed_nodes.update(base_snapshot)
-        allowed_nodes.update(candidate_snapshot)
-        if base_snapshot != candidate_snapshot:
-            changed_inputs.append(name)
-
-    unexpected_nodes = changed_nodes - allowed_nodes
-    if unexpected_nodes:
-        raise ValueError(f"lock changed outside declared inputs: {', '.join(sorted(unexpected_nodes))}")
-    return tuple(changed_inputs)
+    return changed_inputs
 
 
 def validate_changed_files(changed_files: set[str]) -> None:
