@@ -3,74 +3,29 @@ import json
 import subprocess
 from pathlib import Path
 
-from . import update_policy
+from . import flake_lock, update_policy
 
 
 ALLOWED_FILES = frozenset({"amp-manifest.json", "amp.yaml", "flake.lock"})
 UNATTENDED_CLASSIFICATIONS = frozenset({"compatibility-change", "safe"})
 
 
-def input_tree(nodes: dict[str, object], name: str, trail: tuple[str, ...] = ()) -> object:
-    if name in trail:
-        raise ValueError(f"flake lock input cycle at {name}")
-    node = nodes.get(name)
-    if not isinstance(node, dict):
-        raise ValueError(f"flake lock references missing node {name}")
-    inputs = node.get("inputs", {})
-    if not isinstance(inputs, dict):
-        raise ValueError(f"flake lock node {name} has malformed inputs")
-    return {
-        "node": {key: value for key, value in node.items() if key != "inputs"},
-        "inputs": {
-            input_name: input_tree(nodes, reference, (*trail, name))
-            if isinstance(reference, str)
-            else {"follows": reference}
-            for input_name, reference in inputs.items()
-        },
-    }
-
-
-def lock_parts(lock: dict[str, object]) -> tuple[dict[str, object], dict[str, object]]:
-    nodes = lock.get("nodes")
-    root = nodes.get(lock.get("root")) if isinstance(nodes, dict) else None
-    inputs = root.get("inputs") if isinstance(root, dict) else None
-    if not isinstance(inputs, dict):
-        raise ValueError("flake lock has no root inputs")
-    llm_agents_name = inputs.get("llm-agents")
-    if not isinstance(llm_agents_name, str):
-        raise ValueError("flake lock root has no llm-agents input")
-    protected = {
-        name: input_tree(nodes, reference) if isinstance(reference, str) else reference
-        for name, reference in inputs.items()
-        if name != "llm-agents"
-    }
-    llm_agents = nodes.get(llm_agents_name)
-    if not isinstance(llm_agents, dict) or not isinstance(llm_agents.get("locked"), dict):
-        raise ValueError("llm-agents lock node is malformed")
-    return protected, llm_agents["locked"]
-
-
 def validate_lock_update(base: object, candidate: object) -> str:
-    if not isinstance(base, dict) or not isinstance(candidate, dict):
-        raise ValueError("flake locks must be JSON objects")
-    if {key: value for key, value in base.items() if key != "nodes"} != {
-        key: value for key, value in candidate.items() if key != "nodes"
-    }:
-        raise ValueError("flake lock metadata changed")
-
-    base_protected, base_locked = lock_parts(base)
-    candidate_protected, candidate_locked = lock_parts(candidate)
-    if base_protected.keys() != candidate_protected.keys():
-        raise ValueError("flake lock root inputs changed")
-    changed_inputs = sorted(
-        name for name in base_protected if base_protected[name] != candidate_protected[name]
-    )
-    if changed_inputs:
-        raise ValueError(f"lock changed outside llm-agents inputs: {', '.join(changed_inputs)}")
-    if base_locked == candidate_locked:
+    base_inputs, candidate_inputs, changed = flake_lock.compare_root_inputs(base, candidate)
+    unexpected = changed - {"llm-agents"}
+    if unexpected:
+        raise ValueError(f"lock changed outside llm-agents inputs: {', '.join(sorted(unexpected))}")
+    base_node = base_inputs.get("llm-agents", {}).get("node")
+    candidate_node = candidate_inputs.get("llm-agents", {}).get("node")
+    if not isinstance(base_node, dict) or not isinstance(candidate_node, dict):
+        raise ValueError("flake lock root has no llm-agents input")
+    locked = candidate_node.get("locked")
+    if not isinstance(locked, dict):
+        raise ValueError("llm-agents lock node is malformed")
+    if base_node.get("locked") == locked:
         raise ValueError("lock changed outside llm-agents inputs: none")
 
-    revision = candidate_locked.get("rev")
+    revision = locked.get("rev")
     if not isinstance(revision, str):
         raise ValueError("llm-agents lock node has no revision")
     return revision

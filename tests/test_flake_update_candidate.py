@@ -30,6 +30,17 @@ BASE_LOCK = {
 }
 
 
+def renamed_lock_pair() -> tuple[dict[str, object], dict[str, object]]:
+    base = copy.deepcopy(BASE_LOCK)
+    base["nodes"]["root"]["inputs"]["nixpkgs"] = "nixpkgs_2"
+    base["nodes"]["nixpkgs_2"] = base["nodes"]["nixpkgs"]
+    base["nodes"]["nixpkgs"] = {"locked": {"rev": "parts-nixpkgs"}}
+    base["nodes"]["flake-parts"]["inputs"]["nixpkgs"] = "nixpkgs"
+    candidate = copy.deepcopy(BASE_LOCK)
+    candidate["nodes"]["flake-parts"]["locked"]["rev"] = "parts-new"
+    return base, candidate
+
+
 class FlakeUpdateCandidateTest(unittest.TestCase):
     def test_accepts_changes_to_declared_input_closures(self) -> None:
         candidate = copy.deepcopy(BASE_LOCK)
@@ -46,6 +57,20 @@ class FlakeUpdateCandidateTest(unittest.TestCase):
         )
 
         self.assertEqual(changed, ("flake-parts", "nixpkgs"))
+
+    def test_accepts_declared_input_update_that_renames_root_node(self) -> None:
+        base, candidate = renamed_lock_pair()
+
+        changed = flake_update_candidate.validate_lock_update(base, candidate, ("flake-parts",))
+
+        self.assertEqual(changed, ("flake-parts",))
+
+    def test_rejects_protected_input_change_after_root_node_rename(self) -> None:
+        base, candidate = renamed_lock_pair()
+        candidate["nodes"]["nixpkgs"]["locked"]["rev"] = "nixpkgs-new"
+
+        with self.assertRaisesRegex(ValueError, "nixpkgs"):
+            flake_update_candidate.validate_lock_update(base, candidate, ("flake-parts",))
 
     def test_rejects_llm_agents_revision_change(self) -> None:
         candidate = copy.deepcopy(BASE_LOCK)
