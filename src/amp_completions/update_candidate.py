@@ -10,21 +10,44 @@ ALLOWED_FILES = frozenset({"amp-manifest.json", "amp.yaml", "flake.lock"})
 UNATTENDED_CLASSIFICATIONS = frozenset({"compatibility-change", "safe"})
 
 
-def dependency_closure(nodes: dict[str, object], root: str) -> set[str]:
-    pending = [root]
-    found = set()
-    while pending:
-        name = pending.pop()
-        if name in found:
-            continue
-        found.add(name)
-        node = nodes.get(name)
-        if not isinstance(node, dict) or not isinstance(node.get("inputs"), dict):
-            continue
-        pending.extend(
-            reference for reference in node["inputs"].values() if isinstance(reference, str)
-        )
-    return found
+def input_tree(nodes: dict[str, object], name: str, trail: tuple[str, ...] = ()) -> object:
+    if name in trail:
+        raise ValueError(f"flake lock input cycle at {name}")
+    node = nodes.get(name)
+    if not isinstance(node, dict):
+        raise ValueError(f"flake lock references missing node {name}")
+    inputs = node.get("inputs", {})
+    if not isinstance(inputs, dict):
+        raise ValueError(f"flake lock node {name} has malformed inputs")
+    return {
+        "node": {key: value for key, value in node.items() if key != "inputs"},
+        "inputs": {
+            input_name: input_tree(nodes, reference, (*trail, name))
+            if isinstance(reference, str)
+            else {"follows": reference}
+            for input_name, reference in inputs.items()
+        },
+    }
+
+
+def lock_parts(lock: dict[str, object]) -> tuple[dict[str, object], dict[str, object]]:
+    nodes = lock.get("nodes")
+    root = nodes.get(lock.get("root")) if isinstance(nodes, dict) else None
+    inputs = root.get("inputs") if isinstance(root, dict) else None
+    if not isinstance(inputs, dict):
+        raise ValueError("flake lock has no root inputs")
+    llm_agents_name = inputs.get("llm-agents")
+    if not isinstance(llm_agents_name, str):
+        raise ValueError("flake lock root has no llm-agents input")
+    protected = {
+        name: input_tree(nodes, reference) if isinstance(reference, str) else reference
+        for name, reference in inputs.items()
+        if name != "llm-agents"
+    }
+    llm_agents = nodes.get(llm_agents_name)
+    if not isinstance(llm_agents, dict) or not isinstance(llm_agents.get("locked"), dict):
+        raise ValueError("llm-agents lock node is malformed")
+    return protected, llm_agents["locked"]
 
 
 def validate_lock_update(base: object, candidate: object) -> str:
@@ -35,49 +58,19 @@ def validate_lock_update(base: object, candidate: object) -> str:
     }:
         raise ValueError("flake lock metadata changed")
 
-    base_nodes = base.get("nodes")
-    candidate_nodes = candidate.get("nodes")
-    if not isinstance(base_nodes, dict) or not isinstance(candidate_nodes, dict):
-        raise ValueError("flake locks have no nodes")
-    if set(base_nodes) != set(candidate_nodes):
-        raise ValueError("flake lock node set changed")
-
-    root_name = base.get("root")
-    base_root = base_nodes.get(root_name) if isinstance(root_name, str) else None
-    candidate_root = candidate_nodes.get(root_name) if isinstance(root_name, str) else None
-    if (
-        not isinstance(base_root, dict)
-        or not isinstance(candidate_root, dict)
-        or not isinstance(base_root.get("inputs"), dict)
-        or base_root.get("inputs") != candidate_root.get("inputs")
-    ):
+    base_protected, base_locked = lock_parts(base)
+    candidate_protected, candidate_locked = lock_parts(candidate)
+    if base_protected.keys() != candidate_protected.keys():
         raise ValueError("flake lock root inputs changed")
-    root_inputs = base_root["inputs"]
-    llm_agents_name = root_inputs.get("llm-agents")
-    if not isinstance(llm_agents_name, str):
-        raise ValueError("flake lock root has no llm-agents input")
-
-    owned_nodes = dependency_closure(base_nodes, llm_agents_name) | dependency_closure(
-        candidate_nodes, llm_agents_name
+    changed_inputs = sorted(
+        name for name in base_protected if base_protected[name] != candidate_protected[name]
     )
-    shared_nodes = set()
-    for input_name, reference in root_inputs.items():
-        if input_name != "llm-agents" and isinstance(reference, str):
-            shared_nodes |= dependency_closure(base_nodes, reference)
-            shared_nodes |= dependency_closure(candidate_nodes, reference)
-    allowed_nodes = owned_nodes - shared_nodes
-    changed_nodes = {
-        name for name in base_nodes if base_nodes[name] != candidate_nodes[name]
-    }
-    unexpected_nodes = changed_nodes - allowed_nodes
-    if llm_agents_name not in changed_nodes or unexpected_nodes:
-        names = ", ".join(sorted(unexpected_nodes or changed_nodes)) or "none"
-        raise ValueError(f"lock changed outside llm-agents inputs: {names}")
+    if changed_inputs:
+        raise ValueError(f"lock changed outside llm-agents inputs: {', '.join(changed_inputs)}")
+    if base_locked == candidate_locked:
+        raise ValueError("lock changed outside llm-agents inputs: none")
 
-    llm_agents = candidate_nodes[llm_agents_name]
-    if not isinstance(llm_agents, dict) or not isinstance(llm_agents.get("locked"), dict):
-        raise ValueError("llm-agents lock node is malformed")
-    revision = llm_agents["locked"].get("rev")
+    revision = candidate_locked.get("rev")
     if not isinstance(revision, str):
         raise ValueError("llm-agents lock node has no revision")
     return revision
