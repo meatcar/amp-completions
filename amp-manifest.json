@@ -1,5 +1,5 @@
 {
-  "amp_version": "0.0.1795608053-gcec25c",
+  "amp_version": "0.0.1796428855-g8fbc69",
   "argument_signatures": {
     "amp account switch": "<account>",
     "amp boxes cancel-deploy": "<namespace/name> <deployment>",
@@ -13,6 +13,7 @@
     "amp boxes rotate-credential": "<namespace/name>",
     "amp boxes schedule": "<namespace/name>",
     "amp boxes show": "<namespace/name>",
+    "amp boxes sign-in": "<namespace/name> <deployment>",
     "amp boxes start": "<namespace/name>",
     "amp boxes stop": "<namespace/name>",
     "amp boxes undeploy": "<namespace/name> <deployment>",
@@ -58,7 +59,9 @@
     "amp orb portal access": "[value]",
     "amp orb provider": "<script>",
     "amp orb provider create": "<name>",
+    "amp orb provider ensure": "<name>",
     "amp orb provider set-default": "<name>",
+    "amp orb provider setup-url": "<orb-id> [url]",
     "amp orb service logs": "<name>",
     "amp orb service restart": "<name>",
     "amp orb service start": "<name>",
@@ -110,6 +113,7 @@
     "amp threads continue": "[threads...]",
     "amp threads delete": "<thread>",
     "amp threads export": "<thread>",
+    "amp threads import antigravity": "[sessionIds...]",
     "amp threads import claude": "[sessionIds...]",
     "amp threads import codex": "[threadIds...]",
     "amp threads import conductor": "[chatIds...]",
@@ -254,6 +258,7 @@
     "amp boxes rotate-credential",
     "amp boxes schedule",
     "amp boxes show",
+    "amp boxes sign-in",
     "amp boxes start",
     "amp boxes stop",
     "amp boxes undeploy",
@@ -333,7 +338,9 @@
     "amp orb portal list",
     "amp orb provider",
     "amp orb provider create",
+    "amp orb provider ensure",
     "amp orb provider set-default",
+    "amp orb provider setup-url",
     "amp orb redact-output",
     "amp orb restart-processes",
     "amp orb service",
@@ -430,6 +437,7 @@
     "amp threads delete",
     "amp threads export",
     "amp threads import",
+    "amp threads import antigravity",
     "amp threads import claude",
     "amp threads import codex",
     "amp threads import conductor",
@@ -459,7 +467,12 @@
     "amp usage",
     "amp version"
   ],
-  "completion_diagnostics": [],
+  "completion_diagnostics": [
+    "no completion rule: amp boxes sign-in --browser-state",
+    "no completion rule: amp boxes sign-in --cookie-jar",
+    "no completion rule: amp orb provider ensure <name>",
+    "no completion rule: amp orb provider setup-url <orb-id>"
+  ],
   "field_completions": {
     "amp --attach": {
       "paths": "$files"
@@ -655,6 +668,12 @@
       "exempt": "helper does not query these values yet"
     },
     "amp boxes show <namespace/name>": {
+      "exempt": "helper does not query these values yet"
+    },
+    "amp boxes sign-in <deployment>": {
+      "exempt": "Amp has no JSON listing for these values"
+    },
+    "amp boxes sign-in <namespace/name>": {
       "exempt": "helper does not query these values yet"
     },
     "amp boxes start <namespace/name>": {
@@ -1292,11 +1311,17 @@
     "amp orb provider create <name>": {
       "exempt": "new name"
     },
+    "amp orb provider ensure --orb-provider-url": {
+      "exempt": "free-form value"
+    },
     "amp orb provider set-default --workspace": {
       "exempt": "free-form value"
     },
     "amp orb provider set-default <name>": {
       "exempt": "helper does not query these values yet"
+    },
+    "amp orb provider setup-url <url>": {
+      "exempt": "free-form value"
     },
     "amp orb redact-output --thread": {
       "resource": "threads"
@@ -1767,6 +1792,18 @@
     "amp threads export <thread>": {
       "resource": "threads"
     },
+    "amp threads import antigravity --expect-user-email": {
+      "exempt": "free-form value"
+    },
+    "amp threads import antigravity --limit": {
+      "exempt": "free-form value"
+    },
+    "amp threads import antigravity --max-age": {
+      "exempt": "free-form value"
+    },
+    "amp threads import antigravity <sessionIds>": {
+      "exempt": "external session IDs"
+    },
     "amp threads import claude --claude-dir": {
       "paths": "$directories"
     },
@@ -2057,6 +2094,8 @@
     "amp boxes schedule --off",
     "amp boxes schedule --on",
     "amp boxes schedule --tz",
+    "amp boxes sign-in --browser-state",
+    "amp boxes sign-in --cookie-jar",
     "amp boxes undeploy --yes",
     "amp clone --no-git-setup",
     "amp config edit --global",
@@ -2274,7 +2313,11 @@
     "amp orb provider --amp-url",
     "amp orb provider --token",
     "amp orb provider create --workspace",
+    "amp orb provider ensure --default",
+    "amp orb provider ensure --orb-provider-url",
+    "amp orb provider ensure --print-token",
     "amp orb provider set-default --workspace",
+    "amp orb provider setup-url --clear",
     "amp orb redact-output --thread",
     "amp orb restart-processes --thread",
     "amp orb service ensure --json",
@@ -2426,6 +2469,14 @@
     "amp threads archive --unarchive",
     "amp threads continue --last",
     "amp threads continue --pick",
+    "amp threads import antigravity --all",
+    "amp threads import antigravity --dry-run",
+    "amp threads import antigravity --expect-user-email",
+    "amp threads import antigravity --json",
+    "amp threads import antigravity --limit",
+    "amp threads import antigravity --max-age",
+    "amp threads import antigravity --recheck",
+    "amp threads import antigravity --reimport",
     "amp threads import claude --all",
     "amp threads import claude --claude-dir",
     "amp threads import claude --dry-run",
