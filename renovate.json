@@ -1,10 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:best-practices"],
-  "vulnerabilityAlerts": {
-    "enabled": true
-  },
-  "osvVulnerabilityAlerts": true,
+  "extends": ["github>meatcar/renovate-config"],
   "enabledManagers": ["github-actions"],
   "lockFileMaintenance": {
     "enabled": false
