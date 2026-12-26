@@ -1,5 +1,5 @@
 {
-  "amp_version": "0.0.1795608053-gcec25c",
+  "amp_version": "0.0.1798243262-g8aed29",
   "argument_signatures": {
     "amp account switch": "<account>",
     "amp boxes cancel-deploy": "<namespace/name> <deployment>",
@@ -13,6 +13,7 @@
     "amp boxes rotate-credential": "<namespace/name>",
     "amp boxes schedule": "<namespace/name>",
     "amp boxes show": "<namespace/name>",
+    "amp boxes sign-in": "<namespace/name> <deployment>",
     "amp boxes start": "<namespace/name>",
     "amp boxes stop": "<namespace/name>",
     "amp boxes undeploy": "<namespace/name> <deployment>",
@@ -53,12 +54,16 @@
     "amp mcp remove": "<name>",
     "amp net route": "[exit-node]",
     "amp net run": "<command...>",
+    "amp oauth-clients delete": "<client>",
     "amp oauth-clients edit": "<id>",
+    "amp oauth-clients get": "<client>",
     "amp orb portal": "[target]",
     "amp orb portal access": "[value]",
     "amp orb provider": "<script>",
     "amp orb provider create": "<name>",
+    "amp orb provider ensure": "[name]",
     "amp orb provider set-default": "<name>",
+    "amp orb provider setup-url": "<orb-id> [url]",
     "amp orb service logs": "<name>",
     "amp orb service restart": "<name>",
     "amp orb service start": "<name>",
@@ -84,8 +89,6 @@
     "amp projects feedback-widget enable": "<project>",
     "amp projects feedback-widget get": "<project>",
     "amp projects feedback-widget remove-origin": "<project> <origins...>",
-    "amp projects gallery-media get": "<project>",
-    "amp projects gallery-media set": "<project> <json>",
     "amp projects get": "<project>",
     "amp projects snapshots delete": "<project>",
     "amp projects snapshots list": "<project>",
@@ -103,13 +106,13 @@
     "amp skill info": "<name>",
     "amp skill remove": "<name>",
     "amp spaces create": "<name>",
-    "amp svc": "<service> <tool>",
     "amp threads archive": "<thread>",
     "amp threads color": "<thread> <color>",
     "amp threads context": "<thread>",
     "amp threads continue": "[threads...]",
     "amp threads delete": "<thread>",
     "amp threads export": "<thread>",
+    "amp threads import antigravity": "[sessionIds...]",
     "amp threads import claude": "[sessionIds...]",
     "amp threads import codex": "[threadIds...]",
     "amp threads import conductor": "[chatIds...]",
@@ -135,6 +138,9 @@
     ],
     "amp last": [
       "l"
+    ],
+    "amp oauth-clients delete": [
+      "rm"
     ],
     "amp orb service": [
       "services"
@@ -254,6 +260,7 @@
     "amp boxes rotate-credential",
     "amp boxes schedule",
     "amp boxes show",
+    "amp boxes sign-in",
     "amp boxes start",
     "amp boxes stop",
     "amp boxes undeploy",
@@ -265,6 +272,7 @@
     "amp config model-providers",
     "amp config model-providers activate",
     "amp config model-providers add-chatgpt-subscription",
+    "amp config model-providers add-claude-subscription",
     "amp config model-providers add-github-copilot-subscription",
     "amp config model-providers add-key",
     "amp config model-providers add-router",
@@ -313,6 +321,7 @@
     "amp mcp remote tools",
     "amp mcp remote update",
     "amp mcp remove",
+    "amp models",
     "amp net",
     "amp net exit-node",
     "amp net ping",
@@ -321,7 +330,9 @@
     "amp net status",
     "amp oauth-clients",
     "amp oauth-clients create",
+    "amp oauth-clients delete",
     "amp oauth-clients edit",
+    "amp oauth-clients get",
     "amp oauth-clients list",
     "amp orb",
     "amp orb bootstrap",
@@ -333,7 +344,9 @@
     "amp orb portal list",
     "amp orb provider",
     "amp orb provider create",
+    "amp orb provider ensure",
     "amp orb provider set-default",
+    "amp orb provider setup-url",
     "amp orb redact-output",
     "amp orb restart-processes",
     "amp orb service",
@@ -381,9 +394,6 @@
     "amp projects feedback-widget enable",
     "amp projects feedback-widget get",
     "amp projects feedback-widget remove-origin",
-    "amp projects gallery-media",
-    "amp projects gallery-media get",
-    "amp projects gallery-media set",
     "amp projects get",
     "amp projects list",
     "amp projects snapshots",
@@ -416,12 +426,6 @@
     "amp skill repositories",
     "amp spaces",
     "amp spaces create",
-    "amp svc",
-    "amp svc gmail",
-    "amp svc gmail list_labels",
-    "amp svc gmail modify_labels",
-    "amp svc gmail read_message",
-    "amp svc gmail search_messages",
     "amp threads",
     "amp threads archive",
     "amp threads color",
@@ -430,6 +434,7 @@
     "amp threads delete",
     "amp threads export",
     "amp threads import",
+    "amp threads import antigravity",
     "amp threads import claude",
     "amp threads import codex",
     "amp threads import conductor",
@@ -459,7 +464,16 @@
     "amp usage",
     "amp version"
   ],
-  "completion_diagnostics": [],
+  "completion_diagnostics": [
+    "no completion rule: amp boxes sign-in --browser-state",
+    "no completion rule: amp boxes sign-in --cookie-jar",
+    "no completion rule: amp boxes start --for",
+    "no completion rule: amp oauth-clients delete <client>",
+    "no completion rule: amp oauth-clients get <client>",
+    "no completion rule: amp orb provider --health-address",
+    "no completion rule: amp orb provider ensure <name>",
+    "no completion rule: amp orb provider setup-url <orb-id>"
+  ],
   "field_completions": {
     "amp --attach": {
       "paths": "$files"
@@ -642,6 +656,9 @@
     "amp boxes rotate-credential <namespace/name>": {
       "exempt": "helper does not query these values yet"
     },
+    "amp boxes schedule --days": {
+      "exempt": "free-form value"
+    },
     "amp boxes schedule --off": {
       "exempt": "free-form value"
     },
@@ -655,6 +672,12 @@
       "exempt": "helper does not query these values yet"
     },
     "amp boxes show <namespace/name>": {
+      "exempt": "helper does not query these values yet"
+    },
+    "amp boxes sign-in <deployment>": {
+      "exempt": "Amp has no JSON listing for these values"
+    },
+    "amp boxes sign-in <namespace/name>": {
       "exempt": "helper does not query these values yet"
     },
     "amp boxes start <namespace/name>": {
@@ -686,6 +709,12 @@
     "amp config model-providers activate <connection-id>": {
       "resource": "model-providers"
     },
+    "amp config model-providers add-claude-subscription --replace": {
+      "resource": "model-providers"
+    },
+    "amp config model-providers add-claude-subscription --token-file": {
+      "paths": "$files"
+    },
     "amp config model-providers add-key --anthropic-federation-rule-id": {
       "exempt": "Amp has no JSON listing for these values"
     },
@@ -716,7 +745,9 @@
     "amp config model-providers add-key <provider>": {
       "literals": [
         "anthropic",
-        "openai"
+        "openai",
+        "meta",
+        "xai"
       ]
     },
     "amp config model-providers add-router --api-format": {
@@ -801,6 +832,8 @@
         "baseten",
         "nvidia",
         "boundless",
+        "prime",
+        "mistral",
         "custom-url"
       ]
     },
@@ -956,6 +989,8 @@
         "baseten",
         "nvidia",
         "boundless",
+        "prime",
+        "mistral",
         "custom-url"
       ]
     },
@@ -1215,6 +1250,9 @@
     "amp oauth-clients create --workspace": {
       "exempt": "free-form value"
     },
+    "amp oauth-clients delete --workspace": {
+      "exempt": "free-form value"
+    },
     "amp oauth-clients edit --description": {
       "exempt": "free-form value"
     },
@@ -1232,6 +1270,9 @@
     },
     "amp oauth-clients edit <id>": {
       "exempt": "Amp has no JSON listing for these values"
+    },
+    "amp oauth-clients get --workspace": {
+      "exempt": "free-form value"
     },
     "amp oauth-clients list --workspace": {
       "exempt": "free-form value"
@@ -1292,11 +1333,17 @@
     "amp orb provider create <name>": {
       "exempt": "new name"
     },
+    "amp orb provider ensure --orb-provider-url": {
+      "exempt": "free-form value"
+    },
     "amp orb provider set-default --workspace": {
       "exempt": "free-form value"
     },
     "amp orb provider set-default <name>": {
       "exempt": "helper does not query these values yet"
+    },
+    "amp orb provider setup-url <url>": {
+      "exempt": "free-form value"
     },
     "amp orb redact-output --thread": {
       "resource": "threads"
@@ -1503,15 +1550,6 @@
     "amp projects feedback-widget remove-origin <project>": {
       "resource": "projects"
     },
-    "amp projects gallery-media get <project>": {
-      "resource": "projects"
-    },
-    "amp projects gallery-media set <json>": {
-      "exempt": "free-form value"
-    },
-    "amp projects gallery-media set <project>": {
-      "resource": "projects"
-    },
     "amp projects get <project>": {
       "resource": "projects"
     },
@@ -1713,24 +1751,6 @@
     "amp spaces create <name>": {
       "exempt": "new name"
     },
-    "amp svc --input": {
-      "exempt": "free-form value"
-    },
-    "amp svc <service>": {
-      "exempt": "service list differs from MCP server listings"
-    },
-    "amp svc <tool>": {
-      "exempt": "service tools are not listed"
-    },
-    "amp svc gmail modify_labels --input": {
-      "exempt": "free-form value"
-    },
-    "amp svc gmail read_message --input": {
-      "exempt": "free-form value"
-    },
-    "amp svc gmail search_messages --input": {
-      "exempt": "free-form value"
-    },
     "amp threads --limit": {
       "exempt": "free-form value"
     },
@@ -1766,6 +1786,18 @@
     },
     "amp threads export <thread>": {
       "resource": "threads"
+    },
+    "amp threads import antigravity --expect-user-email": {
+      "exempt": "free-form value"
+    },
+    "amp threads import antigravity --limit": {
+      "exempt": "free-form value"
+    },
+    "amp threads import antigravity --max-age": {
+      "exempt": "free-form value"
+    },
+    "amp threads import antigravity <sessionIds>": {
+      "exempt": "external session IDs"
     },
     "amp threads import claude --claude-dir": {
       "paths": "$directories"
@@ -2033,6 +2065,7 @@
     "amp account list --json",
     "amp boxes cp --deployment",
     "amp boxes create --size",
+    "amp boxes delete --delete-oauth-client",
     "amp boxes delete --yes",
     "amp boxes deploy --branch",
     "amp boxes deploy --create",
@@ -2054,9 +2087,14 @@
     "amp boxes exec --deployment",
     "amp boxes exec --timeout",
     "amp boxes schedule --clear",
+    "amp boxes schedule --days",
     "amp boxes schedule --off",
     "amp boxes schedule --on",
     "amp boxes schedule --tz",
+    "amp boxes sign-in --browser-state",
+    "amp boxes sign-in --cookie-jar",
+    "amp boxes start --for",
+    "amp boxes undeploy --delete-oauth-client",
     "amp boxes undeploy --yes",
     "amp clone --no-git-setup",
     "amp config edit --global",
@@ -2064,6 +2102,8 @@
     "amp config model-providers --json",
     "amp config model-providers --workspace",
     "amp config model-providers add-chatgpt-subscription --legacy",
+    "amp config model-providers add-claude-subscription --replace",
+    "amp config model-providers add-claude-subscription --token-file",
     "amp config model-providers add-key --anthropic-federation-rule-id",
     "amp config model-providers add-key --anthropic-organization-id",
     "amp config model-providers add-key --anthropic-service-account-id",
@@ -2097,6 +2137,7 @@
     "amp config model-providers add-router --query-params",
     "amp config model-providers add-router --router-options",
     "amp config model-providers add-router --secret-headers",
+    "amp config model-providers add-router --workload-identity",
     "amp config model-providers add-router --workload-identity-provider",
     "amp config model-providers add-router --workspace",
     "amp config model-providers check-access --prompt",
@@ -2136,6 +2177,7 @@
     "amp config model-providers edit-router --query-params",
     "amp config model-providers edit-router --router-options",
     "amp config model-providers edit-router --secret-headers",
+    "amp config model-providers edit-router --workload-identity",
     "amp config model-providers edit-router --workload-identity-provider",
     "amp config model-providers list --json",
     "amp config model-providers list --workspace",
@@ -2236,6 +2278,7 @@
     "amp mcp remote update --secret-headers",
     "amp mcp remote update --url",
     "amp mcp remote update --workspace",
+    "amp models --json",
     "amp net exit-node --id",
     "amp net exit-node --portal-domain",
     "amp net exit-node --thread",
@@ -2250,12 +2293,17 @@
     "amp oauth-clients create --scope",
     "amp oauth-clients create --type",
     "amp oauth-clients create --workspace",
+    "amp oauth-clients delete --workspace",
+    "amp oauth-clients delete --yes",
     "amp oauth-clients edit --clear-scopes",
     "amp oauth-clients edit --description",
     "amp oauth-clients edit --name",
     "amp oauth-clients edit --redirect-uri",
     "amp oauth-clients edit --scope",
     "amp oauth-clients edit --workspace",
+    "amp oauth-clients get --json",
+    "amp oauth-clients get --workspace",
+    "amp oauth-clients list --json",
     "amp oauth-clients list --workspace",
     "amp orb desktop ensure --json",
     "amp orb id-token --audience",
@@ -2272,9 +2320,14 @@
     "amp orb portal list --thread",
     "amp orb provider --allow-multiple",
     "amp orb provider --amp-url",
+    "amp orb provider --health-address",
     "amp orb provider --token",
     "amp orb provider create --workspace",
+    "amp orb provider ensure --default",
+    "amp orb provider ensure --orb-provider-url",
+    "amp orb provider ensure --print-token",
     "amp orb provider set-default --workspace",
+    "amp orb provider setup-url --clear",
     "amp orb redact-output --thread",
     "amp orb restart-processes --thread",
     "amp orb service ensure --json",
@@ -2355,9 +2408,7 @@
     "amp projects update --desktop-resume-script-file",
     "amp projects update --icon",
     "amp projects update --json",
-    "amp projects update --listed-on-amp-store",
     "amp projects update --name",
-    "amp projects update --no-listed-on-amp-store",
     "amp projects update --orb-provider",
     "amp projects update --orb-size",
     "amp projects update --orb-type",
@@ -2416,16 +2467,20 @@
     "amp spaces create --json",
     "amp spaces create --project",
     "amp spaces create --shared-with",
-    "amp svc --input",
-    "amp svc gmail modify_labels --input",
-    "amp svc gmail read_message --input",
-    "amp svc gmail search_messages --input",
     "amp threads --include-archived",
     "amp threads --limit",
     "amp threads --offset",
     "amp threads archive --unarchive",
     "amp threads continue --last",
     "amp threads continue --pick",
+    "amp threads import antigravity --all",
+    "amp threads import antigravity --dry-run",
+    "amp threads import antigravity --expect-user-email",
+    "amp threads import antigravity --json",
+    "amp threads import antigravity --limit",
+    "amp threads import antigravity --max-age",
+    "amp threads import antigravity --recheck",
+    "amp threads import antigravity --reimport",
     "amp threads import claude --all",
     "amp threads import claude --claude-dir",
     "amp threads import claude --dry-run",
